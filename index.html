@@ -22,6 +22,7 @@
   <!-- 縦持ちの画面（偽ホーム・設定・範囲エディタ） -->
   <div id="stageP" class="stage">
     <div id="home">
+      <img id="plate" alt=""><canvas id="plateCover" class="statusCover"></canvas>
       <div id="track">
         <div class="page" data-i="0"><img alt=""><canvas class="statusCover"></canvas><div class="ph">偽ホーム1（未設定）<small>左へスワイプ</small></div></div>
         <div class="page" data-i="1"><img alt=""><canvas class="statusCover"></canvas><div class="ph">偽ホーム2（未設定）<small>左へスワイプ</small></div></div>
@@ -45,6 +46,7 @@
           <div class="shot" data-key="home2"><div class="thumb"></div><b>2：数字</b><label class="btn">選ぶ<input type="file" accept="image/*"></label><button class="del">消す</button></div>
           <div class="shot" data-key="home3"><div class="thumb"></div><b>3：アプリ</b><label class="btn">選ぶ<input type="file" accept="image/*"></label><button class="del">消す</button></div>
         </div>
+        <div class="row wallrow"><span>壁紙<small>登録すると、本物と同じように壁紙は止まったままアイコンだけがスライドします</small></span><span class="shot" data-key="wall"><i class="thumb"></i><label class="btn">選ぶ<input type="file" accept="image/*"></label><button class="del">消す</button></span></div>
       </section>
 
       <section>
@@ -74,6 +76,8 @@
         <div class="row"><span>ドックを固定する</span><input id="fDock" type="checkbox"></div>
         <div class="row"><span>固定する高さ（画面下から）</span><span><input id="fDockPct" type="number" min="5" max="40" step="0.5" inputmode="decimal"> %</span></div>
         <div class="row"><span>横持ちの向き</span><select id="fRot"><option value="ccw">本体の上が左</option><option value="cw">本体の上が右</option></select></div>
+        <div class="row"><span>縦持ちのとき時計の下を空ける</span><input id="fGap" type="checkbox"></div>
+        <div class="row"><span>空ける高さ（0＝自動）</span><span><input id="fGapH" type="number" min="0" max="200" step="1" inputmode="numeric"> px</span></div>
         <div class="row"><span>トランプ画面の背景</span><span class="shot" data-key="tableBg"><label class="btn">選ぶ<input type="file" accept="image/*"></label><button class="del">消す</button></span></div>
       </section>
 

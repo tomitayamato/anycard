@@ -31,6 +31,10 @@ html, body {
 .statusCover { position: absolute; top: 0; left: 0; width: 100%; height: 0; display: none; pointer-events: none; }
 #dockFix { position: absolute; left: 0; bottom: 0; width: 100%; height: 0; overflow: hidden; display: none; pointer-events: none; }
 #dockFix img { position: absolute; left: 0; bottom: 0; width: 100%; object-fit: fill; }
+#plate { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; display: none; pointer-events: none; }
+#home.layered #plate { display: block; }
+#home.layered .page { background: none; }
+#home.layered .page .statusCover, #home.layered #dockFix { display: none !important; }
 #launch { position: absolute; display: none; background: #0c6a2a; pointer-events: none; z-index: 5; }
 
 /* ---------- トランプ画面 ---------- */
@@ -82,6 +86,10 @@ html, body {
 .shots .thumb { width: 100%; aspect-ratio: 9 / 19.5; border-radius: 8px; background: #d8d8de center / cover no-repeat; }
 #settings .shot .del { color: #d0271d; padding: 6px 10px; margin-left: 4px; }
 .shots .shot .del { margin-left: 0; }
+#settings .wallrow { margin-top: 10px; border-radius: 12px !important; }
+#settings .wallrow small { display: block; font-size: 11px; color: #6b6b70; margin-top: 3px; line-height: 1.4; }
+#settings .wallrow .shot { display: flex; align-items: center; gap: 4px; flex: none; }
+#settings .wallrow .thumb { width: 30px; height: 62px; border-radius: 5px; background: #d8d8de center / cover no-repeat; display: block; margin-right: 4px; }
 
 /* ---------- 範囲エディタ ---------- */
 #editor { position: absolute; inset: 0; z-index: 20; background: #222; touch-action: none; }

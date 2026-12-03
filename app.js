@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '2.2.0';
+const VERSION = '2.3.0';
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 
@@ -44,7 +44,7 @@ const CFG_KEY = 'dokodemo-trump.cfg';
 const cfg = Object.assign({
   sec: 5, defSuit: 'H', defRank: 'A', peek: false,
   suit2: 'S', rank2: 'A', revealSec: 0.28,
-  statusCover: true, statusH: 0, dockFix: true, dockPct: 19, rotateDir: 'ccw',
+  statusCover: true, statusH: 0, dockFix: true, dockPct: 19, rotateDir: 'ccw', topGap: true, topGapH: 0,
   zones: defaultZones(),
 }, (() => { try { return JSON.parse(localStorage.getItem(CFG_KEY)) || {}; } catch (e) { return {}; } })());
 function saveCfg() { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {} }
@@ -72,7 +72,7 @@ const idb = {
   set(k, v) { return this.tx('readwrite', s => s.put(v, k)); },
   del(k) { return this.tx('readwrite', s => s.delete(k)); },
 };
-const images = { home1: null, home2: null, home3: null, tableBg: null };
+const images = { home1: null, home2: null, home3: null, tableBg: null, wall: null };
 
 /* ================= 画面レイアウト ================= */
 const app = $('#app');
@@ -102,7 +102,12 @@ function layout() {
   VW = vw; VH = vh;
   app.style.width = vw + 'px'; app.style.height = vh + 'px';
   const ang = land ? deviceAngle() : 0;
-  if (!land) { setStage(stage.P, vw, vh, 0); setStage(stage.L, vh, vw, cfg.rotateDir === 'cw' ? -90 : 90); }
+  if (!land) {
+    // 縦持ち：iPhoneは時計の帯の下を暗くぼかす（もや）。消せないので、トランプ画面はその下から描く
+    const gap = Math.min(tableGap(), vh * 0.2);
+    setStage(stage.P, vw, vh, 0);
+    setStage(stage.L, vh - gap, vw, cfg.rotateDir === 'cw' ? -90 : 90, vw / 2, gap + (vh - gap) / 2);
+  }
   else if (ang) { setStage(stage.P, vh, vw, -ang); setStage(stage.L, vw, vh, 0); }
   else { setStage(stage.P, vw, vh, 0); setStage(stage.L, vw, vh, 0); } // PCのブラウザなど
   $$('.page').forEach(p => p.style.width = stage.P.w + 'px');
@@ -116,13 +121,18 @@ function layout() {
   refreshCovers();
   if (typeof drawDeck === 'function' && order.length + drawn) drawDeck();
 }
-function setStage(s, w, h, rot) {
+function tableGap() {
+  if (!cfg.topGap) return 0;
+  return cfg.topGapH > 0 ? cfg.topGapH : Math.round(safeTop() * 1.6);
+}
+function setStage(s, w, h, rot, cx, cy) {
   s.w = w; s.h = h; s.rot = rot;
-  Object.assign(s.el.style, { width: w + 'px', height: h + 'px', left: (VW - w) / 2 + 'px', top: (VH - h) / 2 + 'px', transform: rot ? `rotate(${rot}deg)` : 'none' });
+  s.cx = cx == null ? VW / 2 : cx; s.cy = cy == null ? VH / 2 : cy;
+  Object.assign(s.el.style, { width: w + 'px', height: h + 'px', left: (s.cx - w / 2) + 'px', top: (s.cy - h / 2) + 'px', transform: rot ? `rotate(${rot}deg)` : 'none' });
 }
 /* 画面上の座標 → ステージ内の座標 */
 function toLocal(s, e) {
-  const dx = e.clientX - VW / 2, dy = e.clientY - VH / 2, a = -s.rot * Math.PI / 180;
+  const dx = e.clientX - s.cx, dy = e.clientY - s.cy, a = -s.rot * Math.PI / 180;
   return { x: dx * Math.cos(a) - dy * Math.sin(a) + s.w / 2, y: dx * Math.sin(a) + dy * Math.cos(a) + s.h / 2 };
 }
 
@@ -227,9 +237,14 @@ function showTable() {
 
 /* 画像の反映・時計隠し・ドック固定 */
 function applyImages() {
+  const lay = useLayers(), plate = $('#plate');
+  home.classList.toggle('layered', lay);
+  if (lay) { plate.onload = refreshCovers; if (plate.getAttribute('src') !== layers.plate) plate.src = layers.plate; }
+  else plate.removeAttribute('src');
   ['home1', 'home2', 'home3'].forEach((k, i) => {
     const pg = $$('.page')[i], img = pg.querySelector('img');
-    if (images[k]) { img.onload = refreshCovers; img.src = images[k]; pg.classList.add('has'); }
+    const src = lay ? layers.icons[i] : images[k];   // 壁紙あり：アイコンだけの絵（背景は透明）
+    if (src) { img.onload = refreshCovers; if (img.getAttribute('src') !== src) img.src = src; pg.classList.add('has'); }
     else { img.removeAttribute('src'); pg.classList.remove('has'); }
   });
   bgImg = null;
@@ -257,10 +272,19 @@ function drawBg() {
   cv.width = W; cv.height = H;
   const g = cv.getContext('2d'), iw = bgImg.naturalWidth, ih = bgImg.naturalHeight;
   const sc = Math.round(ih * 0.24), dc = Math.round(sc * H / ih);
-  if (W <= iw * H / ih * 1.02 || dc * 2 >= W) { g.drawImage(bgImg, 0, 0, W, H); return; }
+  if (W <= iw * H / ih * 1.02 || dc * 2 >= W) { g.drawImage(bgImg, 0, 0, W, H); bandColor(); return; }
   g.drawImage(bgImg, sc, 0, iw - 2 * sc, ih, dc, 0, W - 2 * dc, H);
   g.drawImage(bgImg, 0, 0, sc, ih, 0, 0, dc, H);
   g.drawImage(bgImg, iw - sc, 0, sc, ih, W - dc, 0, dc, H);
+  bandColor();
+}
+/* 縦持ちで上を空けたところは、背景の端と同じ色でぬる */
+function bandColor() {
+  try {
+    const cv = $('#bgCanvas'), x = stage.L.rot === 90 ? 2 : cv.width - 3;
+    const d = cv.getContext('2d').getImageData(x, cv.height >> 1, 1, 1).data;
+    app.style.background = `rgb(${d[0]},${d[1]},${d[2]})`;
+  } catch (e) {}
 }
 function safeTop() { return $('#safeProbe').offsetHeight || 0; }
 function refreshCovers() {
@@ -268,21 +292,315 @@ function refreshCovers() {
   const W = stage.P.w, H = stage.P.h;
   if (!W) return;
   const sh = cfg.statusCover ? (cfg.statusH > 0 ? cfg.statusH : (stage.P.rot === 0 ? safeTop() : 0)) : 0;
-  $$('.page').forEach(pg => {
-    const img = pg.querySelector('img'), cv = pg.querySelector('canvas');
-    if (!sh || !pg.classList.contains('has') || !img.naturalWidth) { cv.style.display = 'none'; return; }
+  const cover = (img, cv, on) => {
+    if (!sh || !on || !img.naturalWidth) { cv.style.display = 'none'; return; }
     cv.style.display = 'block'; cv.style.height = sh + 'px';
     cv.width = 64; cv.height = 8;
     // 時計のすぐ下の1行を上に引き伸ばして、スクショ側の時計・電池表示を隠す
     const sy = Math.min(img.naturalHeight - 3, Math.round(sh / H * img.naturalHeight) + 2);
     try { cv.getContext('2d').drawImage(img, 0, sy, img.naturalWidth, 2, 0, 0, 64, 8); } catch (e) {}
-  });
+  };
+  const lay = home.classList.contains('layered');
+  $$('.page').forEach(pg => cover(pg.querySelector('img'), pg.querySelector('canvas'), !lay && pg.classList.contains('has')));
+  cover($('#plate'), $('#plateCover'), lay);
   const dock = $('#dockFix'), dimg = dock.querySelector('img');
   if (cfg.dockFix && images.home1) {
     dock.style.display = 'block'; dock.style.height = (H * cfg.dockPct / 100) + 'px';
     dimg.style.height = H + 'px';
     if (dimg.getAttribute('src') !== images.home1) dimg.src = images.home1;
   } else dock.style.display = 'none';
+}
+
+/* ================= 壁紙は固定、アイコンだけスライド =================
+   本物のホーム画面は、壁紙・時計・ドックが止まったまま、アイコンだけが横に流れる。
+   壁紙の画像を登録すると、スクショと壁紙を見比べて「壁紙と違うところ＝アイコン」を切り抜き、
+   止まっている絵（plate）と、ページごとのアイコンだけの絵（icons）を作って保存する。 */
+let layers = null;   // { sig, plate, icons: [3] }
+function quickHash(s) {
+  if (!s) return '0';
+  let h = s.length | 0; const st = Math.max(1, Math.floor(s.length / 4000));
+  for (let i = 0; i < s.length; i += st) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return h.toString(36);
+}
+function layerSig() {
+  return ['v1', quickHash(images.wall), quickHash(images.home1), quickHash(images.home2), quickHash(images.home3), cfg.dockFix ? cfg.dockPct : 0].join('.');
+}
+function useLayers() { return !!(layers && images.wall && layers.sig === layerSig()); }
+function loadImg(src) {
+  return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
+}
+function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+function getData(img, w, h, dx, dy, dw, dh) {
+  const c = mkCanvas(w, h), g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, dx, dy, dw, dh);
+  const d = g.getImageData(0, 0, w, h).data; c.width = c.height = 0;
+  return d;
+}
+const pause = () => new Promise(r => setTimeout(r, 0));
+
+/* 壁紙がスクショのどこに・どの大きさで写っているかを探す（粗い絵から順に細かく） */
+async function alignWall(wall, pages, SW, SH, top, bot) {
+  const ar = wall.naturalWidth / wall.naturalHeight;
+  const bw = Math.max(1, ar * SH / SW), bh = bw / ar;      // 画面をちょうど覆う大きさ（画面の幅＝1）
+  let best = { m: 1, ox: 0, oy: 0 }, ratio = 0;
+  const levels = [
+    { lw: 64, st: 2 },
+    { lw: 160, st: 2, dm: 0.024, sm: 0.004, r: 6 },
+    { lw: 430, st: 3, dm: 0.006, sm: 0.0015, r: 3 },
+    { lw: 860, st: 4, dm: 0.0015, sm: 0.0005, r: 2 },
+  ];
+  for (const L of levels) {
+    const lw = Math.min(L.lw, SW), lh = Math.round(lw * SH / SW);
+    const S = pages.map(p => getData(p, lw, lh, 0, 0, lw, lh));
+    const y0 = Math.ceil(top * lh), y1 = Math.floor(bot * lh), st = L.st;
+    const ms = [];
+    if (L.dm) for (let m = best.m - L.dm; m <= best.m + L.dm + 1e-9; m += L.sm) ms.push(Math.max(1, m));
+    else for (let m = 1; m <= 1.6001; m += 0.02) ms.push(m);
+    let top1 = { n: Infinity }, total = 0;
+    for (let y = y0; y < y1; y += st) for (let x = 0; x < lw; x += st) total++;
+    for (let mi = 0; mi < ms.length; mi++) {
+      const m = ms[mi], Dw = bw * m * lw, Dh = bh * m * lw, cw = Math.ceil(Dw), ch = Math.ceil(Dh);
+      const Wd = getData(wall, cw, ch, 0, 0, Dw, Dh);
+      let ox0 = lw - cw, ox1 = 0, oy0 = lh - ch, oy1 = 0;
+      if (L.r) {
+        const cx = Math.round(best.ox * lw), cy = Math.round(best.oy * lw);
+        ox0 = Math.max(ox0, cx - L.r); ox1 = Math.min(0, cx + L.r); oy0 = Math.max(oy0, cy - L.r); oy1 = Math.min(0, cy + L.r);
+      }
+      for (let oy = oy0; oy <= oy1; oy++) for (let ox = ox0; ox <= ox1; ox++) {
+        let n = 0;
+        for (let y = y0; y < y1; y += st) {
+          let wi = ((y - oy) * cw - ox) * 4, si = y * lw * 4;
+          for (let x = 0; x < lw; x += st, wi += st * 4, si += st * 4) {
+            const r = Wd[wi], g = Wd[wi + 1], b = Wd[wi + 2];
+            // どれかのページで壁紙が見えていれば差は小さい。アイコンの所は差が大きいので、上限で打ち切る
+            let d = 60;
+            for (let k = 0; k < S.length && d > 6; k++) {
+              const s = S[k], e = Math.abs(s[si] - r) + Math.abs(s[si + 1] - g) + Math.abs(s[si + 2] - b);
+              if (e < d) d = e;
+            }
+            n += d;
+          }
+        }
+        if (n < top1.n) top1 = { n, m, ox: ox / lw, oy: oy / lw };
+      }
+      if (mi % 4 === 3) await pause();
+    }
+    best = top1; ratio = 1 - top1.n / Math.max(1, total * 60);
+    await pause();
+  }
+  if (ratio < 0.3) return null;
+  return { x: best.ox * SW, y: best.oy * SW, w: bw * best.m * SW, h: bh * best.m * SW };
+}
+
+/* 0/1 の絵をふくらませる・ちぢめる */
+function morph(m, w, h, grow) {
+  const o = new Uint8Array(m.length), a = grow ? 1 : 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x;
+    let v = m[i];
+    if (v !== a) {
+      if ((x > 0 && m[i - 1] === a) || (x < w - 1 && m[i + 1] === a) || (y > 0 && m[i - w] === a) || (y < h - 1 && m[i + w] === a) ||
+          (x > 0 && y > 0 && m[i - w - 1] === a) || (x < w - 1 && y > 0 && m[i - w + 1] === a) || (x > 0 && y < h - 1 && m[i + w - 1] === a) || (x < w - 1 && y < h - 1 && m[i + w + 1] === a)) v = a;
+    }
+    o[i] = v;
+  }
+  return o;
+}
+/* つながったかたまりごとに調べ、小さなゴミを消す（val=1）／アイコンの中の穴を埋める（val=0） */
+function cleanBlobs(m, w, h, val, maxArea, keepBorder, core) {
+  const seen = new Uint8Array(m.length), stack = new Int32Array(m.length);
+  for (let s = 0; s < m.length; s++) {
+    if (seen[s] || m[s] !== val) continue;
+    let sp = 0, n = 0, border = false, thick = !core; const list = [];
+    stack[sp++] = s; seen[s] = 1;
+    while (sp) {
+      const i = stack[--sp], x = i % w, y = (i - x) / w; n++;
+      list.push(i); if (core && core[i]) thick = true;
+      if (x === 0 || y === 0 || x === w - 1 || y === h - 1) border = true;
+      if (x > 0 && !seen[i - 1] && m[i - 1] === val) { seen[i - 1] = 1; stack[sp++] = i - 1; }
+      if (x < w - 1 && !seen[i + 1] && m[i + 1] === val) { seen[i + 1] = 1; stack[sp++] = i + 1; }
+      if (y > 0 && !seen[i - w] && m[i - w] === val) { seen[i - w] = 1; stack[sp++] = i - w; }
+      if (y < h - 1 && !seen[i + w] && m[i + w] === val) { seen[i + w] = 1; stack[sp++] = i + w; }
+    }
+    // 小さいもの、または細い線だけでできたもの（壁紙の輪郭のずれ）を取りのぞく
+    if ((n <= maxArea || !thick) && !(keepBorder && border)) for (const i of list) m[i] = 1 - val;
+  }
+}
+function maskCanvas(m, w, h) {
+  const c = mkCanvas(w, h), g = c.getContext('2d'), id = g.createImageData(w, h);
+  for (let i = 0; i < m.length; i++) id.data[i * 4 + 3] = m[i] ? 255 : 0;
+  g.putImageData(id, 0, 0);
+  return c;
+}
+async function buildLayers() {
+  const srcs = [images.wall, images.home1, images.home2, images.home3];
+  const [wall, ...pg] = await Promise.all(srcs.map(s => s ? loadImg(s).catch(() => null) : null));
+  const first = pg.find(Boolean);
+  if (!wall || !first) return null;
+  let SW = first.naturalWidth, SH = first.naturalHeight;
+  if (SW > 1290) { SH = Math.round(SH * 1290 / SW); SW = 1290; }
+  const top = 0.062, bot = cfg.dockFix ? 1 - cfg.dockPct / 100 : 1;   // 時計の帯とドックは動かさない
+  const fit = await alignWall(wall, pg.filter(Boolean), SW, SH, top, bot);
+  if (!fit) return null;
+
+  // 小さくした絵で「壁紙と違うところ」を調べる
+  const mw = Math.min(430, SW), mh = Math.round(mw * SH / SW), f = mw / SW;
+  const y0 = Math.ceil(top * mh), y1 = Math.floor(bot * mh);
+  const Wm = getData(wall, mw, mh, fit.x * f, fit.y * f, fit.w * f, fit.h * f);
+  const Sm = pg.map(p => p && getData(p, mw, mh, 0, 0, mw, mh));
+  // 壁紙の画像とスクショとで色味が少し違うことがあるので、そろえる
+  const gain = [1, 1, 1], bias = [0, 0, 0];
+  for (let c = 0; c < 3; c++) {
+    let n = 0, sw = 0, ss = 0, sww = 0, sws = 0;
+    for (const S of Sm) {
+      if (!S) continue;
+      for (let i = y0 * mw * 4; i < y1 * mw * 4; i += 8) {
+        if (Math.abs(S[i] - Wm[i]) + Math.abs(S[i + 1] - Wm[i + 1]) + Math.abs(S[i + 2] - Wm[i + 2]) >= 40) continue;
+        const a = Wm[i + c], b = S[i + c]; n++; sw += a; ss += b; sww += a * a; sws += a * b;
+      }
+    }
+    if (n > 50) {
+      const den = n * sww - sw * sw;
+      let a = den > n * n * 4 ? (n * sws - sw * ss) / den : 1;
+      if (!(a > 0.6 && a < 1.5)) a = 1;
+      gain[c] = a; bias[c] = (ss - a * sw) / n;
+    }
+  }
+  const tune = d => { for (let i = 0; i < d.length; i += 4) { d[i] = d[i] * gain[0] + bias[0]; d[i + 1] = d[i + 1] * gain[1] + bias[1]; d[i + 2] = d[i + 2] * gain[2] + bias[2]; } };
+  tune(Wm);
+  // iPhoneは画面の上下で壁紙の明るさを少し変えることがあるので、行ごとの差もならす
+  const rowB = new Float32Array(mh * 3), rowOk = new Uint8Array(mh);
+  for (let y = y0; y < y1; y++) {
+    let n = 0, s0 = 0, s1 = 0, s2 = 0;
+    for (const S of Sm) {
+      if (!S) continue;
+      for (let i = y * mw * 4, e = i + mw * 4; i < e; i += 4) {
+        const a = S[i] - Wm[i], b = S[i + 1] - Wm[i + 1], c = S[i + 2] - Wm[i + 2];
+        if (Math.abs(a) + Math.abs(b) + Math.abs(c) < 40) { n++; s0 += a; s1 += b; s2 += c; }
+      }
+    }
+    if (n >= 16) { rowOk[y] = 1; rowB[y * 3] = s0 / n; rowB[y * 3 + 1] = s1 / n; rowB[y * 3 + 2] = s2 / n; }
+  }
+  let last = -1;
+  for (let y = 0; y < mh; y++) { if (rowOk[y]) last = y; else if (last >= 0) for (let c = 0; c < 3; c++) rowB[y * 3 + c] = rowB[last * 3 + c]; }
+  last = -1;
+  for (let y = mh - 1; y >= 0; y--) { if (rowOk[y]) last = y; else if (last >= 0 && y < y0) for (let c = 0; c < 3; c++) rowB[y * 3 + c] = rowB[last * 3 + c]; }
+  const rowS = new Float32Array(mh * 3);
+  for (let y = 0; y < mh; y++) for (let c = 0; c < 3; c++) {
+    let n = 0, v = 0;
+    for (let k = Math.max(0, y - 3); k <= Math.min(mh - 1, y + 3); k++) { v += rowB[k * 3 + c]; n++; }
+    rowS[y * 3 + c] = v / n;
+  }
+  const tuneRows = (d, w, h) => {
+    for (let y = 0; y < h; y++) {
+      const r = Math.min(mh - 1, Math.floor(y * mh / h)) * 3, b0 = rowS[r], b1 = rowS[r + 1], b2 = rowS[r + 2];
+      for (let i = y * w * 4, e = i + w * 4; i < e; i += 4) { d[i] += b0; d[i + 1] += b1; d[i + 2] += b2; }
+    }
+  };
+  tuneRows(Wm, mw, mh);
+  await pause();
+
+  // 壁紙の絵がらが細かい所（輪郭線など）は、わずかなずれでも差が大きく出るので、判定をゆるくする
+  const rough = new Uint8Array(mw * mh);
+  for (let y = y0; y < y1; y++) for (let x = 0; x < mw; x++) {
+    let lo0 = 255, hi0 = 0, lo1 = 255, hi1 = 0, lo2 = 255, hi2 = 0;
+    for (let yy = Math.max(0, y - 2); yy <= Math.min(mh - 1, y + 2); yy++) for (let xx = Math.max(0, x - 2); xx <= Math.min(mw - 1, x + 2); xx++) {
+      const i = (yy * mw + xx) * 4, a = Wm[i], b = Wm[i + 1], c = Wm[i + 2];
+      if (a < lo0) lo0 = a; if (a > hi0) hi0 = a; if (b < lo1) lo1 = b; if (b > hi1) hi1 = b; if (c < lo2) lo2 = c; if (c > hi2) hi2 = c;
+    }
+    rough[y * mw + x] = Math.max(hi0 - lo0, hi1 - lo1, hi2 - lo2);
+  }
+  await pause();
+  const T0 = 12, masks = [], dists = [];
+  for (const S of Sm) {
+    if (!S) { masks.push(null); dists.push(null); continue; }
+    let m = new Uint8Array(mw * mh); const D = new Uint8Array(mw * mh);
+    for (let y = y0; y < y1; y++) for (let x = 0; x < mw; x++) {
+      const si = (y * mw + x) * 4, r = S[si], g = S[si + 1], b = S[si + 2];
+      const T = T0 + rough[y * mw + x] * 0.12;
+      let bestD = 255;
+      // 位置合わせのわずかなずれを見のがすため、壁紙は少しずらした所とも比べる
+      for (let dy = -2; dy <= 2 && bestD > T; dy++) {
+        const yy = y + dy; if (yy < 0 || yy >= mh) continue;
+        for (let dx = -2; dx <= 2; dx++) {
+          const xx = x + dx; if (xx < 0 || xx >= mw) continue;
+          const wi = (yy * mw + xx) * 4;
+          const d = Math.max(Math.abs(r - Wm[wi]), Math.abs(g - Wm[wi + 1]), Math.abs(b - Wm[wi + 2]));
+          if (d < bestD) bestD = d;
+        }
+      }
+      D[y * mw + x] = bestD;
+      if (bestD > T) m[y * mw + x] = 1;
+    }
+    m = morph(morph(m, mw, mh, true), mw, mh, true);
+    m = morph(m, mw, mh, false);
+    cleanBlobs(m, mw, mh, 1, 14, false, morph(morph(m, mw, mh, false), mw, mh, false));   // ゴミを消す
+    cleanBlobs(m, mw, mh, 0, Math.round(mw * mh * 0.03), true);                            // アイコンの中の穴を埋める
+    for (let i = 0; i < y0 * mw; i++) m[i] = 0;
+    for (let i = y1 * mw; i < m.length; i++) m[i] = 0;
+    masks.push(m); dists.push(D);
+    await pause();
+  }
+
+  // 止まっている絵：壁紙の上に、各ページの「アイコンのないところ」を重ねる。
+  // 同じ場所が複数のページで空いていれば、いちばん壁紙に近いページの絵を使う
+  const wide = masks.map(m => m && morph(morph(m, mw, mh, true), mw, mh, true));
+  const own = masks.map(m => m && new Uint8Array(mw * mh));
+  const firstK = pg.findIndex(Boolean);
+  for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) {
+    const i = y * mw + x;
+    if (y < y0 || y >= y1) { own[firstK][i] = 1; continue; }
+    let bk = -1, bd = 999;
+    for (let k = 0; k < 3; k++) if (wide[k] && !wide[k][i] && dists[k][i] < bd) { bd = dists[k][i]; bk = k; }
+    if (bk >= 0) own[bk][i] = 1;
+  }
+  const plate = mkCanvas(SW, SH), pg2 = plate.getContext('2d', { willReadFrequently: true });
+  pg2.drawImage(wall, fit.x, fit.y, fit.w, fit.h);
+  const id = pg2.getImageData(0, 0, SW, SH); tune(id.data); tuneRows(id.data, SW, SH); pg2.putImageData(id, 0, 0);
+  const tmp = mkCanvas(SW, SH), tg = tmp.getContext('2d');
+  const icons = [null, null, null];
+  const cut = (k, m) => {
+    const mc = maskCanvas(m, mw, mh);
+    tg.globalCompositeOperation = 'source-over'; tg.clearRect(0, 0, SW, SH);
+    tg.drawImage(pg[k], 0, 0, SW, SH);
+    tg.globalCompositeOperation = 'destination-in'; tg.drawImage(mc, 0, 0, SW, SH);
+  };
+  for (let k = 0; k < 3; k++) {
+    if (!pg[k]) continue;
+    cut(k, own[k]); pg2.drawImage(tmp, 0, 0);
+    await pause();
+  }
+  for (let k = 0; k < 3; k++) {
+    if (!pg[k]) continue;
+    cut(k, masks[k]);
+    icons[k] = tmp.toDataURL('image/png');
+    await pause();
+  }
+  const out = { plate: plate.toDataURL('image/jpeg', 0.93), icons };
+  plate.width = plate.height = tmp.width = tmp.height = 0;
+  return out;
+}
+let layJob = 0;
+async function syncLayers(quiet) {
+  const sig = layerSig(), job = ++layJob;
+  if (!images.wall) {
+    if (layers) { layers = null; idb.del('layers').catch(() => {}); applyImages(); }
+    return;
+  }
+  if ((layers && layers.sig === sig) || !(images.home1 || images.home2 || images.home3)) { applyImages(); return; }
+  if (!quiet) toast('アイコンを切り抜いています…', 120000);
+  let res = null;
+  try { res = await buildLayers(); } catch (e) { console.error(e); }
+  if (job !== layJob) return;
+  if (!res) {
+    layers = null; applyImages();
+    toast('壁紙がスクショと合いませんでした。<br>ホーム画面と同じ壁紙の画像を選んでください', 4500);
+    return;
+  }
+  layers = Object.assign({ sig }, res);
+  applyImages();
+  try { await idb.set('layers', layers); } catch (e) {}
+  if (!quiet) toast('アイコンを切り抜きました');
 }
 
 /* ================= カードの絵 ================= */
@@ -572,11 +890,12 @@ function openSettings() {
   $('#fSec').value = cfg.sec; $('#fDefSuit').value = cfg.defSuit; $('#fDefRank').value = cfg.defRank;
   $('#fPeek').checked = cfg.peek; $('#fStatus').checked = cfg.statusCover; $('#fStatusH').value = cfg.statusH;
   $('#fDock').checked = cfg.dockFix; $('#fDockPct').value = cfg.dockPct; $('#fRot').value = cfg.rotateDir;
+  $('#fGap').checked = cfg.topGap; $('#fGapH').value = cfg.topGapH;
   refreshThumbs();
   home.style.display = 'none'; stage.L.el.hidden = true; s.hidden = false; s.scrollTop = 0;
 }
 function refreshThumbs() {
-  $$('.shots .shot').forEach(el => { el.querySelector('.thumb').style.backgroundImage = images[el.dataset.key] ? `url("${images[el.dataset.key]}")` : ''; });
+  $$('#settings .shot').forEach(el => { if (!el.querySelector('.thumb')) return; el.querySelector('.thumb').style.backgroundImage = images[el.dataset.key] ? `url("${images[el.dataset.key]}")` : ''; });
 }
 function initSettings() {
   $('#fDefSuit').innerHTML = Object.keys(SUITS).map(k => `<option value="${k}">${SUITS[k].sym} ${SUITS[k].name}</option>`).join('');
@@ -585,11 +904,12 @@ function initSettings() {
   $('#ver').textContent = 'どこでもトランプ v' + VERSION;
   const num = (id, key, lo, hi) => $(id).addEventListener('change', e => {
     let v = parseFloat(e.target.value); if (isNaN(v)) v = cfg[key];
-    cfg[key] = Math.min(hi, Math.max(lo, v)); e.target.value = cfg[key]; saveCfg(); refreshCovers();
+    cfg[key] = Math.min(hi, Math.max(lo, v)); e.target.value = cfg[key]; saveCfg(); layout();
+    if (key === 'dockPct') syncLayers();
   });
-  num('#fSec', 'sec', 1, 60); num('#fStop', 'revealSec', 0.15, 0.8); num('#fStatusH', 'statusH', 0, 120); num('#fDockPct', 'dockPct', 5, 40);
-  const chk = (id, key) => $(id).addEventListener('change', e => { cfg[key] = e.target.checked; saveCfg(); refreshCovers(); });
-  chk('#fPeek', 'peek'); chk('#fStatus', 'statusCover'); chk('#fDock', 'dockFix');
+  num('#fSec', 'sec', 1, 60); num('#fStop', 'revealSec', 0.15, 0.8); num('#fStatusH', 'statusH', 0, 120); num('#fDockPct', 'dockPct', 5, 40); num('#fGapH', 'topGapH', 0, 200);
+  const chk = (id, key) => $(id).addEventListener('change', e => { cfg[key] = e.target.checked; saveCfg(); layout(); if (key === 'dockFix') syncLayers(); });
+  chk('#fPeek', 'peek'); chk('#fStatus', 'statusCover'); chk('#fDock', 'dockFix'); chk('#fGap', 'topGap');
   const sel = (id, key) => $(id).addEventListener('change', e => { cfg[key] = e.target.value; saveCfg(); layout(); });
   sel('#fDefSuit', 'defSuit'); sel('#fDefRank', 'defRank'); sel('#fSuit2', 'suit2'); sel('#fRank2', 'rank2'); sel('#fRot', 'rotateDir');
 
@@ -603,12 +923,14 @@ function initSettings() {
         images[key] = rd.result;
         try { await idb.set(key, rd.result); } catch (err) { toast('画像を保存できませんでした'); }
         applyImages(); refreshThumbs(); toast('登録しました');
+        if (key !== 'tableBg') syncLayers();
       };
       rd.readAsDataURL(f);
     });
     el.querySelector('.del').addEventListener('click', async () => {
       images[key] = null; try { await idb.del(key); } catch (err) {}
       applyImages(); refreshThumbs();
+      if (key !== 'tableBg') syncLayers();
     });
   });
   $$('#settings [data-edit]').forEach(b => b.addEventListener('click', () => openEditor(b.dataset.edit)));
@@ -693,7 +1015,9 @@ const bundledBg = 'assets/table-bg.webp';
   const keys = Object.keys(images);
   const vals = await Promise.all(keys.map(k => idb.get(k)));
   keys.forEach((k, i) => images[k] = vals[i] || null);
+  layers = await idb.get('layers') || null;
   applyImages();
+  syncLayers(true);   // 保存してある切り抜きが今の画像と合わなければ作り直す
   // カード画像を先読み
   preloadCourts();
   if (!images.home1 && !images.home2 && !images.home3) {
