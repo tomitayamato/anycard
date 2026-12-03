@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '2.0.0';
+const VERSION = '2.1.0';
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 
@@ -91,8 +91,14 @@ function layout() {
   let vw = window.innerWidth, vh = window.innerHeight;
   const sw = Math.min(screen.width, screen.height), sh = Math.max(screen.width, screen.height);
   const land = vw > vh;
-  // ホーム画面から開いたとき、高さが実画面より短く報告されて下に隙間ができる現象への対策
-  if (isStandalone() && sw && Math.abs(vw - (land ? sh : sw)) < 2) vh = Math.max(vh, land ? sw : sh);
+  // ホーム画面から開いたとき、高さがステータスバーのぶん短く報告されて下に黒い帯が出る（iOSのくせ）。
+  // 本体の画面の高さ・100vh・innerHeight のうち、いちばん大きいものを使う（モフリアと同じ対策。style.css も参照）
+  if (isStandalone()) {
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:100vh;visibility:hidden;pointer-events:none';
+    document.body.appendChild(probe); const h100 = probe.offsetHeight; probe.remove();
+    vh = Math.max(vh, h100, sw ? (land ? sw : sh) : 0);
+  }
   VW = vw; VH = vh;
   app.style.width = vw + 'px'; app.style.height = vh + 'px';
   const ang = land ? deviceAngle() : 0;
@@ -162,17 +168,15 @@ function endDrag(e, cancelled) {
   const nx = d.x / W, ny = d.y / H;
   if (!cancelled && !d.moved && dt < 600) {           // タップ
     setTrack(0, true);
-    if (page === 2) {
-      const hit = zoneAt(cfg.zones.app, nx, ny);
-      if (!images.home3 || hit.dist < 0.015) openApp();
-    }
+    if (page === 2) openApp(d.x, d.y);     // 3枚目はどこをタップしてもトランプが開く
     return;
   }
   const v = d.dx / Math.max(dt, 1);
   let next = page;
   if (!cancelled) {
-    if (d.dx < -W * 0.22 || v < -0.35) next = Math.min(2, page + 1);
-    else if (d.dx > W * 0.22 || v > 0.35) next = Math.max(0, page - 1);
+    // 左端のアイコンから始めると動かせる距離が短いので、短いスワイプでもめくれるようにする
+    if (d.dx < -36 || v < -0.2) next = Math.min(2, page + 1);
+    else if (d.dx > 36 || v > 0.2) next = Math.max(0, page - 1);
   }
   if (next > page) {                                   // 進むスワイプで入力を確定
     if (page === 0) pickSuit = zoneAt(cfg.zones.suit, nx, ny).id;
@@ -189,15 +193,14 @@ function targetCard() {
   return r === 'JOKER' ? 'JOKER' : r + s;
 }
 
-function openApp() {
+function openApp(tx, ty) {
   if (opening) return;
   opening = true;
   target1 = targetCard(); deal(1);
-  const z = cfg.zones.app.app, W = stage.P.w, H = stage.P.h, L = $('#launch');
-  const from = images.home3 ? { left: z.x * W, top: z.y * H, width: z.w * W, height: z.h * H } : { left: W * .4, top: H * .4, width: W * .2, height: W * .2 };
-  // アイコンは正方形に近い形から広がる
-  const side = Math.min(from.width, from.height);
-  from.left += (from.width - side) / 2; from.width = side; from.height = side;
+  const W = stage.P.w, H = stage.P.h, L = $('#launch');
+  // タップした場所（＝アイコン）から画面いっぱいに広がる
+  const side = W * 0.16;
+  const from = { left: (tx == null ? W / 2 : tx) - side / 2, top: (ty == null ? H / 2 : ty) - side / 2 };
   Object.assign(L.style, { display: 'block', transition: 'none', opacity: 1, borderRadius: side * .23 + 'px', left: from.left + 'px', top: from.top + 'px', width: side + 'px', height: side + 'px' });
   L.getBoundingClientRect();
   L.style.transition = 'all .38s cubic-bezier(.3,.7,.2,1)';
@@ -584,14 +587,17 @@ function initSettings() {
   });
   $$('#settings [data-edit]').forEach(b => b.addEventListener('click', () => openEditor(b.dataset.edit)));
   $('#btnClose').addEventListener('click', closeSettings);
-  $('#btnTable').addEventListener('click', closeSettings);
+  $('#btnTable').addEventListener('click', () => { deal(1); showTable(); });
   $('#btnHome').addEventListener('click', showHome);
   $('#btnResetZones').addEventListener('click', () => {
     if (!confirm('マーク・数字・アプリの位置をすべて初期値に戻しますか？')) return;
     cfg.zones = defaultZones(); saveCfg(); toast('初期値に戻しました');
   });
 }
-function closeSettings() { deal(1); showTable(); }
+function closeSettings() {
+  // スクショが登録済みなら、演技の最初（偽ホーム1）から始める
+  if (images.home1 || images.home2 || images.home3) showHome(); else { deal(1); showTable(); }
+}
 
 /* ================= 範囲エディタ ================= */
 let ed = null;

@@ -1,11 +1,16 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body {
-  margin: 0; padding: 0; width: 100%; height: 100%;
+  margin: 0; padding: 0; height: 100%;
   background: #000; overflow: hidden; overscroll-behavior: none;
-  position: fixed; inset: 0;
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
   -webkit-text-size-adjust: 100%;
   font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif;
+}
+/* ホーム画面から開いたとき、画面の高さがステータスバーのぶん短く計算されて下に黒い帯が出る（iOSのくせ）。
+   html をそのぶん高くする（モフリアと同じ対策。app.js の layout も参照）。
+   html・body を position: fixed にすると、短い高さで中身が切り取られて帯が残るので、しないこと。 */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  html { height: calc(100% + env(safe-area-inset-top, 0px)); }
 }
 #safeProbe { position: fixed; top: 0; left: 0; width: 0; height: env(safe-area-inset-top, 0px); visibility: hidden; pointer-events: none; }
 
