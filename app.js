@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '2.1.0';
+const VERSION = '2.2.0';
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 
@@ -308,6 +308,30 @@ const PIPS = (() => {
     10: [[L, T], [R, T], [L, q1], [R, q1], [L, q2], [R, q2], [L, B], [R, B], [C, T + (B - T) / 6], [C, B - (B - T) / 6]],
   };
 })();
+/* 絵札とJOKERは画像。めくった瞬間に画像の展開を待つと一瞬白く見えるので、
+   起動時に読みこんで展開しておき、めくるときは展開済みの絵をキャンバスにその場で描く。 */
+const COURTS = ['JOKER', ...'SHCD'.split('').flatMap(s => ['J' + s, 'Q' + s, 'K' + s])];
+const courtImg = {};
+function preloadCourts() {
+  COURTS.forEach(n => {
+    const im = new Image();
+    im.src = `assets/cards/${n}.webp?v=2`;
+    if (im.decode) im.decode().catch(() => {});
+    courtImg[n] = im;
+  });
+  new Image().src = 'assets/cards/back.webp';
+}
+function fillFace(front, card) {
+  front.textContent = '';
+  if (!card) return;
+  const im = courtImg[card];
+  if (!im) { front.innerHTML = faceHTML(card); return; }
+  const cv = document.createElement('canvas');
+  cv.width = 480; cv.height = 748;
+  const draw = () => { try { cv.getContext('2d').drawImage(im, 0, 0, 480, 748); } catch (e) {} };
+  if (im.complete && im.naturalWidth) draw(); else im.addEventListener('load', draw, { once: true });
+  front.appendChild(cv);
+}
 function faceHTML(card) {
   if (card === 'JOKER' || /^[JQK]/.test(card)) return `<img src="assets/cards/${card}.webp?v=2" alt="" draggable="false">`;
   const s = card.slice(-1), r = card.slice(0, -1);
@@ -404,7 +428,8 @@ function dealCard(card, dur, late) {
 
   const el = document.createElement('div');
   el.className = 'fly'; el.style.zIndex = ++zTop;
-  el.innerHTML = `<div class="inner"><div class="f back"></div><div class="f front">${card ? faceHTML(card) : ''}</div></div>`;
+  el.innerHTML = '<div class="inner"><div class="f back"></div><div class="f front"></div></div>';
+  fillFace(el.querySelector('.f.front'), card);
   cardsEl.appendChild(el);
   const W = stage.L.w, H = stage.L.h;
   const sx = -t0 * .3, sy = -t0;
@@ -420,12 +445,13 @@ function dealCard(card, dur, late) {
   const turn = late
     ? el.firstChild.animate([{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(-90deg)', offset: .7 }, { transform: 'rotateY(-180deg)' }], { duration: dur, easing: 'linear', fill: 'forwards' })
     : el.firstChild.animate([{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(-180deg)' }], opt);
-  const setFace = c => { card = c; const f = el.querySelector('.f.front'); if (f) f.innerHTML = faceHTML(c); };
+  const setFace = c => { card = c; const f = el.querySelector('.f.front'); if (f) fillFace(f, c); };
   turn.onfinish = () => {
     if (!el.isConnected) return;
     // 着地したら平らな1枚にして、指で動かせるようにする（表のカードは全部残す）
     el._p = { x: dx, y: dy, r: rot };
-    el.innerHTML = `<div class="f front">${card ? faceHTML(card) : ''}</div>`;
+    const front = el.querySelector('.f.front');   // 描き終えた表の面をそのまま使い回す（作り直すと一瞬白くなる）
+    el.textContent = ''; el.appendChild(front);
     el.classList.add('landed');
     placeCard(el);
     el.getAnimations().forEach(a => a.cancel());
@@ -669,7 +695,7 @@ const bundledBg = 'assets/table-bg.webp';
   keys.forEach((k, i) => images[k] = vals[i] || null);
   applyImages();
   // カード画像を先読み
-  ['back', 'JOKER', ...'SHCD'.split('').flatMap(s => ['J' + s, 'Q' + s, 'K' + s])].forEach(n => { new Image().src = `assets/cards/${n}.webp${n === 'back' ? '' : '?v=2'}`; });
+  preloadCourts();
   if (!images.home1 && !images.home2 && !images.home3) {
     // 初回：偽ホーム未登録ならトランプ画面から始める
     target1 = targetCard(); deal(1); showTable();
