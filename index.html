@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>どこでもトランプ</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="どこでもトランプ">
+<meta name="theme-color" content="#000000">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="icon" href="assets/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="safeProbe"></div>
+<div id="app">
+
+  <!-- 縦持ちの画面（偽ホーム・設定・範囲エディタ） -->
+  <div id="stageP" class="stage">
+    <div id="home">
+      <div id="track">
+        <div class="page" data-i="0"><img alt=""><canvas class="statusCover"></canvas><div class="ph">偽ホーム1（未設定）<small>左へスワイプ</small></div></div>
+        <div class="page" data-i="1"><img alt=""><canvas class="statusCover"></canvas><div class="ph">偽ホーム2（未設定）<small>左へスワイプ</small></div></div>
+        <div class="page" data-i="2"><img alt=""><canvas class="statusCover"></canvas><div class="ph">偽ホーム3（未設定）<small>タップでトランプを開く</small></div></div>
+      </div>
+      <div id="dockFix"><img alt=""></div>
+    </div>
+    <div id="launch"></div>
+
+    <div id="settings" class="scroll" hidden>
+      <header>
+        <h1>設定</h1>
+        <button id="btnClose" class="primary">閉じる</button>
+      </header>
+
+      <section>
+        <h2>偽ホーム画面</h2>
+        <p class="note">ホーム画面のスクリーンショットを登録します。3枚目にはこのアプリのアイコンが写っているものを使います。</p>
+        <div class="shots">
+          <div class="shot" data-key="home1"><div class="thumb"></div><b>1：マーク</b><label class="btn">選ぶ<input type="file" accept="image/*"></label><button class="del">消す</button></div>
+          <div class="shot" data-key="home2"><div class="thumb"></div><b>2：数字</b><label class="btn">選ぶ<input type="file" accept="image/*"></label><button class="del">消す</button></div>
+          <div class="shot" data-key="home3"><div class="thumb"></div><b>3：アプリ</b><label class="btn">選ぶ<input type="file" accept="image/*"></label><button class="del">消す</button></div>
+        </div>
+      </section>
+
+      <section>
+        <h2>タッチ位置</h2>
+        <div class="row"><span>マークの位置（偽ホーム1）</span><button data-edit="suit">編集</button></div>
+        <div class="row"><span>数字の位置と範囲（偽ホーム2）</span><button data-edit="rank">編集</button></div>
+        <div class="row"><span>アプリアイコンの位置（偽ホーム3）</span><button data-edit="app">編集</button></div>
+      </section>
+
+      <section>
+        <h2>カードの出し方</h2>
+        <div class="row"><span>指定カードが出るまでの間隔</span><span><input id="fSec" type="number" min="1" max="60" step="0.5" inputmode="decimal"> 秒</span></div>
+        <div class="row"><span>入力がないときのカード</span><span><select id="fDefSuit"></select><select id="fDefRank"></select></span></div>
+        <div class="row"><span>指定カードを隅に小さく表示（確認用）</span><input id="fPeek" type="checkbox"></div>
+      </section>
+
+      <section>
+        <h2>連打モード（巻き戻しを素早く2回タップ）</h2>
+        <p class="note">速く連打して止めると、最後にめくった1枚が下のカードになります。巻き戻しを1回タップすると通常モードに戻ります。</p>
+        <div class="row"><span>止まったときに出すカード</span><span><select id="fSuit2"></select><select id="fRank2"></select></span></div>
+        <div class="row"><span>「連打が止まった」と判定する間隔</span><span><input id="fStop" type="number" min="0.15" max="0.8" step="0.01" inputmode="decimal"> 秒</span></div>
+      </section>
+
+      <section>
+        <h2>見た目</h2>
+        <div class="row"><span>スクショの時計を隠す</span><input id="fStatus" type="checkbox"></div>
+        <div class="row"><span>隠す高さ（0＝自動）</span><span><input id="fStatusH" type="number" min="0" max="120" step="1" inputmode="numeric"> px</span></div>
+        <div class="row"><span>ドックを固定する</span><input id="fDock" type="checkbox"></div>
+        <div class="row"><span>固定する高さ（画面下から）</span><span><input id="fDockPct" type="number" min="5" max="40" step="0.5" inputmode="decimal"> %</span></div>
+        <div class="row"><span>横持ちの向き</span><select id="fRot"><option value="ccw">本体の上が左</option><option value="cw">本体の上が右</option></select></div>
+        <div class="row"><span>トランプ画面の背景</span><span class="shot" data-key="tableBg"><label class="btn">選ぶ<input type="file" accept="image/*"></label><button class="del">消す</button></span></div>
+      </section>
+
+      <section>
+        <button id="btnHome" class="wide primary">最初の画面（偽ホーム1）から始める</button>
+        <button id="btnTable" class="wide">トランプ画面に戻る</button>
+        <button id="btnResetZones" class="wide danger">タッチ位置を初期値に戻す</button>
+        <p class="note" id="ver"></p>
+      </section>
+    </div>
+
+    <div id="editor" hidden>
+      <img id="edImg" alt="">
+      <div id="edArea"></div>
+      <div id="edBar">
+        <div id="edChips" class="scrollx"></div>
+        <div class="edBtns">
+          <span id="edHint">項目を選び、画面をなぞって範囲を描きます</span>
+          <button id="edMove">↕</button>
+          <button id="edDefault">初期値</button>
+          <button id="edCancel">取消</button>
+          <button id="edSave" class="primary">保存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 横持ちの画面（トランプ） -->
+  <div id="stageL" class="stage" hidden>
+    <div id="table">
+      <div id="tableBg"><canvas id="bgCanvas"></canvas></div>
+      <div id="pileSpot"></div>
+      <div id="deck" class="cardbox"></div>
+      <div id="cards"></div>
+      <div id="peek"></div>
+      <button id="redeal" aria-label="配り直し"><svg viewBox="0 0 24 24"><path d="M11.5 5.5v13L2.5 12zM21.5 5.5v13L12.5 12z"/></svg></button>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+</div>
+<div id="preload" aria-hidden="true"><img src="assets/cards/back.webp" alt=""><img src="assets/cards/JOKER.webp?v=2" alt=""><img src="assets/cards/JS.webp?v=2" alt=""><img src="assets/cards/QS.webp?v=2" alt=""><img src="assets/cards/KS.webp?v=2" alt=""><img src="assets/cards/JH.webp?v=2" alt=""><img src="assets/cards/QH.webp?v=2" alt=""><img src="assets/cards/KH.webp?v=2" alt=""><img src="assets/cards/JC.webp?v=2" alt=""><img src="assets/cards/QC.webp?v=2" alt=""><img src="assets/cards/KC.webp?v=2" alt=""><img src="assets/cards/JD.webp?v=2" alt=""><img src="assets/cards/QD.webp?v=2" alt=""><img src="assets/cards/KD.webp?v=2" alt=""><img src="assets/table-bg.webp" alt=""></div>
+<script src="app.js"></script>
+</body>
+</html>
