@@ -29,6 +29,7 @@
         <div class="page" data-i="2"><img alt=""><canvas class="statusCover"></canvas><div class="ph">偽ホーム3（未設定）<small>タップでトランプを開く</small></div></div>
       </div>
       <div id="dockFix"><img alt=""></div>
+      <div id="dots"><img alt=""><i></i><i></i><i></i></div>
     </div>
     <div id="launch"></div>
 
@@ -58,8 +59,6 @@
       <section>
         <h2>カードの出し方</h2>
         <div class="row"><span>指定カードが出るまでの間隔</span><span><input id="fSec" type="number" min="1" max="60" step="0.5" inputmode="decimal"> 秒</span></div>
-        <div class="row"><span>入力がないときのカード</span><span><select id="fDefSuit"></select><select id="fDefRank"></select></span></div>
-        <div class="row"><span>指定カードを隅に小さく表示（確認用）</span><input id="fPeek" type="checkbox"></div>
       </section>
 
       <section>
@@ -71,20 +70,12 @@
 
       <section>
         <h2>見た目</h2>
-        <div class="row"><span>スクショの時計を隠す</span><input id="fStatus" type="checkbox"></div>
-        <div class="row"><span>隠す高さ（0＝自動）</span><span><input id="fStatusH" type="number" min="0" max="120" step="1" inputmode="numeric"> px</span></div>
-        <div class="row"><span>ドックを固定する</span><input id="fDock" type="checkbox"></div>
-        <div class="row"><span>固定する高さ（画面下から）</span><span><input id="fDockPct" type="number" min="5" max="40" step="0.5" inputmode="decimal"> %</span></div>
         <div class="row"><span>横持ちの向き</span><select id="fRot"><option value="ccw">本体の上が左</option><option value="cw">本体の上が右</option></select></div>
-        <div class="row"><span>縦持ちのとき時計の下を空ける</span><input id="fGap" type="checkbox"></div>
-        <div class="row"><span>空ける高さ（0＝自動）</span><span><input id="fGapH" type="number" min="0" max="200" step="1" inputmode="numeric"> px</span></div>
-        <div class="row"><span>トランプ画面の背景</span><span class="shot" data-key="tableBg"><label class="btn">選ぶ<input type="file" accept="image/*"></label><button class="del">消す</button></span></div>
       </section>
 
       <section>
         <button id="btnHome" class="wide primary">最初の画面（偽ホーム1）から始める</button>
         <button id="btnTable" class="wide">トランプ画面に戻る</button>
-        <button id="btnResetZones" class="wide danger">タッチ位置を初期値に戻す</button>
         <p class="note" id="ver"></p>
       </section>
     </div>

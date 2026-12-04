@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '2.3.0';
+const VERSION = '2.6.0';
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 
@@ -47,6 +47,8 @@ const cfg = Object.assign({
   statusCover: true, statusH: 0, dockFix: true, dockPct: 19, rotateDir: 'ccw', topGap: true, topGapH: 0,
   zones: defaultZones(),
 }, (() => { try { return JSON.parse(localStorage.getItem(CFG_KEY)) || {}; } catch (e) { return {}; } })());
+// 設定画面から外した項目は、いつも標準の値にする（時計を隠す・ドックを固定）
+Object.assign(cfg, { statusCover: true, statusH: 0, dockFix: true, dockPct: 19, peek: false });
 function saveCfg() { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {} }
 
 /* 画像は IndexedDB に保存 */
@@ -122,8 +124,7 @@ function layout() {
   if (typeof drawDeck === 'function' && order.length + drawn) drawDeck();
 }
 function tableGap() {
-  if (!cfg.topGap) return 0;
-  return cfg.topGapH > 0 ? cfg.topGapH : Math.round(safeTop() * 1.6);
+  return 0;   // 縦持ちでも画面いっぱいに出す（時計のあたりの「もや」は気にしない）
 }
 function setStage(s, w, h, rot, cx, cy) {
   s.w = w; s.h = h; s.rot = rot;
@@ -155,6 +156,31 @@ let page = 0, pickSuit = null, pickRank = null, drag = null, opening = false;
 function setTrack(dx, anim) {
   track.style.transition = anim ? 'transform .36s cubic-bezier(.2,.8,.2,1)' : 'none';
   track.style.transform = `translate3d(${-page * stage.P.w + dx}px,0,0)`;
+  dotsAt(page - dx / Math.max(1, stage.P.w));
+}
+/* ページの点（・・・）。本物と同じく、スワイプ中だけ「検索」の所に出て、止まるとしばらくして消える */
+const dotsEl = $('#dots');
+let dotsT = 0;
+function dotsAt(pos) {
+  const a = Math.max(0, Math.min(2, Math.round(pos)));
+  dotsEl.querySelectorAll('i').forEach((d, k) => d.classList.toggle('cur', k === a));
+}
+function dotsShow(on) {
+  clearTimeout(dotsT);
+  if (on) dotsEl.classList.add('show');
+  else dotsT = setTimeout(() => dotsEl.classList.remove('show'), 1300);
+}
+function placeDots() {
+  const d = useLayers() && layers.dots, W = stage.P.w, H = stage.P.h;
+  dotsEl.classList.toggle('has', !!d);
+  if (!d || !W) return;
+  Object.assign(dotsEl.style, { left: d.x * W + 'px', top: d.y * H + 'px', width: d.w * W + 'px', height: d.h * H + 'px' });
+  const im = dotsEl.querySelector('img');
+  if (im.getAttribute('src') !== d.img) im.src = d.img;
+  const size = W * 0.0145, gap = W * 0.0333;
+  dotsEl.querySelectorAll('i').forEach((el, k) => {
+    Object.assign(el.style, { width: size + 'px', height: size + 'px', marginLeft: ((k - 1) * gap - size / 2) + 'px', marginTop: (-size / 2) + 'px' });
+  });
 }
 home.addEventListener('pointerdown', e => {
   if (opening || drag) return;
@@ -166,7 +192,7 @@ home.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id) return;
   const p = toLocal(stage.P, e);
   let dx = p.x - drag.x;
-  if (Math.abs(dx) > 8 || Math.abs(p.y - drag.y) > 8) drag.moved = true;
+  if (Math.abs(dx) > 8 || Math.abs(p.y - drag.y) > 8) { drag.moved = true; dotsShow(true); }
   if ((page === 0 && dx > 0) || (page === 2 && dx < 0)) dx *= 0.3;
   drag.dx = dx;
   setTrack(dx, false);
@@ -194,6 +220,7 @@ function endDrag(e, cancelled) {
   }
   page = next;
   setTrack(0, true);
+  dotsShow(false);
 }
 home.addEventListener('pointerup', e => endDrag(e, false));
 home.addEventListener('pointercancel', e => endDrag(e, true));
@@ -226,6 +253,7 @@ function showHome() {
   page = 0; pickSuit = null; pickRank = null; opening = false; drag = null;
   stage.L.el.hidden = true; $('#settings').hidden = true; $('#editor').hidden = true;
   home.style.display = ''; $('#launch').style.display = 'none';
+  clearTimeout(dotsT); dotsEl.classList.remove('show');
   setTrack(0, false);
 }
 function showTable() {
@@ -250,7 +278,7 @@ function applyImages() {
   bgImg = null;
   const im = new Image();
   im.onload = () => { bgImg = im; drawBg(); };
-  im.src = images.tableBg || bundledBg;
+  im.src = bundledBg;
   refreshCovers();
 }
 /* 背景：四隅の飾りを歪ませないよう、左右の端はそのまま・中央だけ横に伸ばして描く */
@@ -309,6 +337,7 @@ function refreshCovers() {
     dimg.style.height = H + 'px';
     if (dimg.getAttribute('src') !== images.home1) dimg.src = images.home1;
   } else dock.style.display = 'none';
+  placeDots();
 }
 
 /* ================= 壁紙は固定、アイコンだけスライド =================
@@ -323,7 +352,7 @@ function quickHash(s) {
   return h.toString(36);
 }
 function layerSig() {
-  return ['v1', quickHash(images.wall), quickHash(images.home1), quickHash(images.home2), quickHash(images.home3), cfg.dockFix ? cfg.dockPct : 0].join('.');
+  return ['v2', quickHash(images.wall), quickHash(images.home1), quickHash(images.home2), quickHash(images.home3), cfg.dockFix ? cfg.dockPct : 0].join('.');
 }
 function useLayers() { return !!(layers && images.wall && layers.sig === layerSig()); }
 function loadImg(src) {
@@ -392,6 +421,67 @@ async function alignWall(wall, pages, SW, SH, top, bot) {
   return { x: best.ox * SW, y: best.oy * SW, w: bw * best.m * SW, h: bh * best.m * SW };
 }
 
+/* 下から見ていって、ページによって絵がちがう最後の行（＝いちばん下のアイコン名）を探す。
+   そこより下（検索の所とドック）はどのページでも同じなので、動かさない */
+function fixedBottom(Sm, mw, mh) {
+  const P = Sm.filter(Boolean);
+  if (P.length < 2) return 0;
+  const xa = Math.floor(mw * 0.36), xb = Math.ceil(mw * 0.64);   // まん中は見ない（点の明るさがページでちがう機種があるため）
+  for (let y = mh - 1; y >= 0; y--) {
+    let n = 0;
+    for (let x = 0; x < mw; x++) {
+      if (x >= xa && x < xb) continue;
+      const i = (y * mw + x) * 4, a = P[0];
+      for (let k = 1; k < P.length; k++) {
+        const b = P[k];
+        if (Math.abs(a[i] - b[i]) > 24 || Math.abs(a[i + 1] - b[i + 1]) > 24 || Math.abs(a[i + 2] - b[i + 2]) > 24) { n++; break; }
+      }
+    }
+    if (n >= 4) { const b = (y + 4) / mh; return b > 0.55 && b < 0.95 ? b : 0; }
+  }
+  return 0;
+}
+/* 動かさない範囲の中で、まん中にある「検索」の高さ（画面の高さに対する割合）を探す。見つからなければ 0 */
+function findPill(S, Wm, rough, mw, mh, y1) {
+  const hh = mh - y1;
+  if (!S || hh < 12) return 0;
+  let m = new Uint8Array(mw * hh);
+  for (let y = y1; y < mh; y++) for (let x = 0; x < mw; x++) {
+    const si = (y * mw + x) * 4, r = S[si], g = S[si + 1], b = S[si + 2], T = 12 + rough[y * mw + x] * 0.12;
+    let best = 255;
+    for (let dy = -2; dy <= 2 && best > T; dy++) {
+      const yy = y + dy; if (yy < 0 || yy >= mh) continue;
+      for (let dx = -2; dx <= 2; dx++) {
+        const xx = x + dx; if (xx < 0 || xx >= mw) continue;
+        const wi = (yy * mw + xx) * 4, d = Math.max(Math.abs(r - Wm[wi]), Math.abs(g - Wm[wi + 1]), Math.abs(b - Wm[wi + 2]));
+        if (d < best) best = d;
+      }
+    }
+    if (best > T) m[(y - y1) * mw + x] = 1;
+  }
+  m = morph(morph(m, mw, hh, true), mw, hh, true);
+  const seen = new Uint8Array(m.length), stack = new Int32Array(m.length), c = mw / 2;
+  let bestN = 0, cy = 0;
+  for (let s = 0; s < m.length; s++) {
+    if (seen[s] || !m[s]) continue;
+    let sp = 0, n = 0, x0 = mw, x1 = 0, ya = hh, yb = 0;
+    stack[sp++] = s; seen[s] = 1;
+    while (sp) {
+      const i = stack[--sp], x = i % mw, y = (i - x) / mw; n++;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < ya) ya = y; if (y > yb) yb = y;
+      if (x > 0 && !seen[i - 1] && m[i - 1]) { seen[i - 1] = 1; stack[sp++] = i - 1; }
+      if (x < mw - 1 && !seen[i + 1] && m[i + 1]) { seen[i + 1] = 1; stack[sp++] = i + 1; }
+      if (y > 0 && !seen[i - mw] && m[i - mw]) { seen[i - mw] = 1; stack[sp++] = i - mw; }
+      if (y < hh - 1 && !seen[i + mw] && m[i + mw]) { seen[i + mw] = 1; stack[sp++] = i + mw; }
+    }
+    const w = x1 - x0 + 1, h = yb - ya + 1;
+    if (x0 > c || x1 < c || Math.abs((x0 + x1) / 2 - c) > mw * 0.04) continue;
+    if (w < mw * 0.05 || w > mw * 0.3 || h < mw * 0.015 || h > mw * 0.11 || n < mw * mw * 0.001) continue;
+    if (n > bestN) { bestN = n; cy = (y1 + (ya + yb + 1) / 2) / mh; }
+  }
+  return cy;
+}
+
 /* 0/1 の絵をふくらませる・ちぢめる */
 function morph(m, w, h, grow) {
   const o = new Uint8Array(m.length), a = grow ? 1 : 0;
@@ -439,15 +529,16 @@ async function buildLayers() {
   if (!wall || !first) return null;
   let SW = first.naturalWidth, SH = first.naturalHeight;
   if (SW > 1290) { SH = Math.round(SH * 1290 / SW); SW = 1290; }
-  const top = 0.062, bot = cfg.dockFix ? 1 - cfg.dockPct / 100 : 1;   // 時計の帯とドックは動かさない
-  const fit = await alignWall(wall, pg.filter(Boolean), SW, SH, top, bot);
-  if (!fit) return null;
-
   // 小さくした絵で「壁紙と違うところ」を調べる
   const mw = Math.min(430, SW), mh = Math.round(mw * SH / SW), f = mw / SW;
+  const Sm = pg.map(p => p && getData(p, mw, mh, 0, 0, mw, mh));
+  // 時計の帯と、ドック・検索（ページの点）のあたりは動かさない。
+  // 下の動かさない範囲は、3枚のスクショがぴったり同じになる所から自動で決める（決められないときは設定の値）
+  const top = 0.062, bot = fixedBottom(Sm, mw, mh) || (cfg.dockFix ? 1 - cfg.dockPct / 100 : 1);
+  const fit = await alignWall(wall, pg.filter(Boolean), SW, SH, top, bot);
+  if (!fit) return null;
   const y0 = Math.ceil(top * mh), y1 = Math.floor(bot * mh);
   const Wm = getData(wall, mw, mh, fit.x * f, fit.y * f, fit.w * f, fit.h * f);
-  const Sm = pg.map(p => p && getData(p, mw, mh, 0, 0, mw, mh));
   // 壁紙の画像とスクショとで色味が少し違うことがあるので、そろえる
   const gain = [1, 1, 1], bias = [0, 0, 0];
   for (let c = 0; c < 3; c++) {
@@ -502,7 +593,7 @@ async function buildLayers() {
 
   // 壁紙の絵がらが細かい所（輪郭線など）は、わずかなずれでも差が大きく出るので、判定をゆるくする
   const rough = new Uint8Array(mw * mh);
-  for (let y = y0; y < y1; y++) for (let x = 0; x < mw; x++) {
+  for (let y = y0; y < mh; y++) for (let x = 0; x < mw; x++) {
     let lo0 = 255, hi0 = 0, lo1 = 255, hi1 = 0, lo2 = 255, hi2 = 0;
     for (let yy = Math.max(0, y - 2); yy <= Math.min(mh - 1, y + 2); yy++) for (let xx = Math.max(0, x - 2); xx <= Math.min(mw - 1, x + 2); xx++) {
       const i = (yy * mw + xx) * 4, a = Wm[i], b = Wm[i + 1], c = Wm[i + 2];
@@ -576,7 +667,26 @@ async function buildLayers() {
     icons[k] = tmp.toDataURL('image/png');
     await pause();
   }
-  const out = { plate: plate.toDataURL('image/jpeg', 0.93), icons };
+  // 「検索」の文字を消した絵を作っておく（スワイプ中はここに点を出す）
+  let dots = null;
+  const pcy = findPill(Sm[firstK], Wm, rough, mw, mh, y1);
+  if (pcy) {
+    const bw = Math.round(SW * 0.112), bh = Math.round(SW * 0.036);
+    const bx = Math.round(SW / 2 - bw / 2), by = Math.round(pcy * SH - bh / 2);
+    if (by > 4 && by + bh < SH - 4) {
+      const d = pg2.getImageData(bx, by - 2, bw, bh + 4), a = d.data, hh = bh + 4;
+      for (let x = 0; x < bw; x++) {
+        const t = x * 4, b = ((hh - 1) * bw + x) * 4;
+        for (let y = 1; y < hh - 1; y++) {
+          const u = y / (hh - 1), i = (y * bw + x) * 4;
+          for (let c = 0; c < 3; c++) a[i + c] = a[t + c] * (1 - u) + a[b + c] * u;
+        }
+      }
+      const pc = mkCanvas(bw, hh); pc.getContext('2d').putImageData(d, 0, 0);
+      dots = { x: bx / SW, y: (by - 2) / SH, w: bw / SW, h: hh / SH, img: pc.toDataURL('image/png') };
+    }
+  }
+  const out = { plate: plate.toDataURL('image/jpeg', 0.93), icons, dots };
   plate.width = plate.height = tmp.width = tmp.height = 0;
   return out;
 }
@@ -678,7 +788,7 @@ function newDeck(target) {
   forcedDone = false; drawn = 0; lastFlip = 0; zTop = 1; drags.clear();
   dealId++; pending = 0; tapSeq = 0; streak = 0; lastTap = 0;
   cardsEl.innerHTML = '';
-  $('#peek').textContent = cfg.peek ? (forced === 'JOKER' ? 'JK' : SUITS[forced.slice(-1)].sym + forced.slice(0, -1)) : '';
+  $('#peek').textContent = '';
   drawDeck();
 }
 function remaining() { return order.length + (forcedDone ? 0 : 1) - pending; }
@@ -887,10 +997,7 @@ table.addEventListener('pointercancel', e => endPress(e, true));
 function openSettings() {
   const s = $('#settings');
   $('#fSuit2').value = cfg.suit2; $('#fRank2').value = cfg.rank2; $('#fStop').value = cfg.revealSec;
-  $('#fSec').value = cfg.sec; $('#fDefSuit').value = cfg.defSuit; $('#fDefRank').value = cfg.defRank;
-  $('#fPeek').checked = cfg.peek; $('#fStatus').checked = cfg.statusCover; $('#fStatusH').value = cfg.statusH;
-  $('#fDock').checked = cfg.dockFix; $('#fDockPct').value = cfg.dockPct; $('#fRot').value = cfg.rotateDir;
-  $('#fGap').checked = cfg.topGap; $('#fGapH').value = cfg.topGapH;
+  $('#fSec').value = cfg.sec; $('#fRot').value = cfg.rotateDir;
   refreshThumbs();
   home.style.display = 'none'; stage.L.el.hidden = true; s.hidden = false; s.scrollTop = 0;
 }
@@ -898,20 +1005,18 @@ function refreshThumbs() {
   $$('#settings .shot').forEach(el => { if (!el.querySelector('.thumb')) return; el.querySelector('.thumb').style.backgroundImage = images[el.dataset.key] ? `url("${images[el.dataset.key]}")` : ''; });
 }
 function initSettings() {
-  $('#fDefSuit').innerHTML = Object.keys(SUITS).map(k => `<option value="${k}">${SUITS[k].sym} ${SUITS[k].name}</option>`).join('');
-  $('#fDefRank').innerHTML = [...RANKS, 'JOKER'].map(r => `<option value="${r}">${r}</option>`).join('');
-  $('#fSuit2').innerHTML = $('#fDefSuit').innerHTML; $('#fRank2').innerHTML = $('#fDefRank').innerHTML;
+  $('#fSuit2').innerHTML = Object.keys(SUITS).map(k => `<option value="${k}">${SUITS[k].sym} ${SUITS[k].name}</option>`).join('');
+  $('#fRank2').innerHTML = [...RANKS, 'JOKER'].map(r => `<option value="${r}">${r}</option>`).join('');
   $('#ver').textContent = 'どこでもトランプ v' + VERSION;
   const num = (id, key, lo, hi) => $(id).addEventListener('change', e => {
     let v = parseFloat(e.target.value); if (isNaN(v)) v = cfg[key];
     cfg[key] = Math.min(hi, Math.max(lo, v)); e.target.value = cfg[key]; saveCfg(); layout();
     if (key === 'dockPct') syncLayers();
   });
-  num('#fSec', 'sec', 1, 60); num('#fStop', 'revealSec', 0.15, 0.8); num('#fStatusH', 'statusH', 0, 120); num('#fDockPct', 'dockPct', 5, 40); num('#fGapH', 'topGapH', 0, 200);
+  num('#fSec', 'sec', 1, 60); num('#fStop', 'revealSec', 0.15, 0.8);
   const chk = (id, key) => $(id).addEventListener('change', e => { cfg[key] = e.target.checked; saveCfg(); layout(); if (key === 'dockFix') syncLayers(); });
-  chk('#fPeek', 'peek'); chk('#fStatus', 'statusCover'); chk('#fDock', 'dockFix'); chk('#fGap', 'topGap');
   const sel = (id, key) => $(id).addEventListener('change', e => { cfg[key] = e.target.value; saveCfg(); layout(); });
-  sel('#fDefSuit', 'defSuit'); sel('#fDefRank', 'defRank'); sel('#fSuit2', 'suit2'); sel('#fRank2', 'rank2'); sel('#fRot', 'rotateDir');
+  sel('#fSuit2', 'suit2'); sel('#fRank2', 'rank2'); sel('#fRot', 'rotateDir');
 
   $$('#settings .shot').forEach(el => {
     const key = el.dataset.key;
@@ -937,10 +1042,6 @@ function initSettings() {
   $('#btnClose').addEventListener('click', closeSettings);
   $('#btnTable').addEventListener('click', () => { deal(1); showTable(); });
   $('#btnHome').addEventListener('click', showHome);
-  $('#btnResetZones').addEventListener('click', () => {
-    if (!confirm('マーク・数字・アプリの位置をすべて初期値に戻しますか？')) return;
-    cfg.zones = defaultZones(); saveCfg(); toast('初期値に戻しました');
-  });
 }
 function closeSettings() {
   // スクショが登録済みなら、演技の最初（偽ホーム1）から始める
