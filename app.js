@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '2.7.1';
+const VERSION = '2.7.2';
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 
@@ -902,7 +902,6 @@ redealBtn.addEventListener('click', () => {
   lastRedeal = dbl ? 0 : now;
   deal(dbl ? 2 : 1);
   cardsEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
-  if (dbl) redealBtn.animate([{ opacity: 1 }, { opacity: .25 }, { opacity: 1 }], { duration: 500 });  // 演者用の合図
 });
 /* 摩擦：動かしたカードに重なっている下のカードは少しつられて動き、上に乗っているカードはほぼ一緒に運ばれる。
    つられた分は、さらにその下・上へと弱まりながら伝わる。重なりが小さいほど伝わり方も小さい。 */

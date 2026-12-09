@@ -1,6 +1,6 @@
 // オフラインでも動くようにファイルを保存しておく。
 // オンラインのときは常に最新を取りに行き、取れなければ保存分を使う。
-const CACHE = 'dokodemo-trump-v20';
+const CACHE = 'dokodemo-trump-v21';
 const FILES = [
   './', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
   'assets/icon-180.png', 'assets/icon-192.png', 'assets/icon-512.png',
