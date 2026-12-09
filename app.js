@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '2.6.0';
+const VERSION = '2.7.0';
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 
@@ -772,7 +772,7 @@ function faceHTML(card) {
 }
 /* ================= トランプ ================= */
 const table = $('#table'), deckEl = $('#deck'), cardsEl = $('#cards');
-const DECK_X = 0.61, PILE_X = 0.27;
+const DECK_X = 0.67, PILE_X = 0.33;   // 左の空きと右の空きが同じになる位置（足して1）
 let order = [], forced = 'AH', forcedDone = false, drawn = 0, lastFlip = 0, zTop = 1, tableShownAt = 0, maxT = 0;
 
 function shuffle(a) {
@@ -816,7 +816,7 @@ function placeCard(el) {
 /* モード1：間隔が空いたら次に指定カード／モード2：連打が止まったときに指定カード */
 let mode = 1, target1 = 'AH', streak = 0, lastTap = 0, tapSeq = 0, pending = 0, dealId = 0;
 function card2() { return cfg.rank2 === 'JOKER' ? 'JOKER' : cfg.rank2 + cfg.suit2; }
-function deal(m) { mode = m; newDeck(m === 2 ? card2() : target1); }
+function deal(m) { mode = m; $('#redeal').classList.toggle('force', m === 2); newDeck(m === 2 ? card2() : target1); }
 function flip() {
   if (mode === 2) return flip2();
   const now = performance.now();
@@ -942,6 +942,11 @@ function moveWithFriction(src, mx, my, dr, glide) {
 }
 /* 表向きのカードは指で動かせる。動かさずに離せばタップ扱い（＝めくる） */
 const drags = new Map();
+/* めくれるのは、裏向きの束（と、そのまわり少し）をタップしたときだけ */
+function onDeck(p) {
+  const W = stage.L.w, H = stage.L.h, w = deckEl.offsetWidth, h = deckEl.offsetHeight, m = w * 0.14;
+  return Math.abs(p.x - DECK_X * W) <= w / 2 + m && Math.abs(p.y - H / 2) <= h / 2 + m;
+}
 table.addEventListener('pointerdown', e => {
   if (performance.now() - tableShownAt < 250) return;
   const p = toLocal(stage.L, e);
@@ -955,7 +960,7 @@ table.addEventListener('pointerdown', e => {
     return;
   }
   if (press) return;
-  if (!inCorner(p)) { flip(); return; }
+  if (!inCorner(p)) { if (onDeck(p)) flip(); return; }
   press = { id: e.pointerId, x: e.clientX, y: e.clientY, done: false };
   press.timer = setTimeout(() => { if (press) { press.done = true; openSettings(); } }, 2000);
 });
@@ -978,7 +983,7 @@ function endPress(e, cancelled) {
   const d = drags.get(e.pointerId);
   if (d) {
     drags.delete(e.pointerId);
-    if (!d.moved) { if (!cancelled) flip(); return; }
+    if (!d.moved) { if (!cancelled && onDeck({ x: d.x, y: d.y })) flip(); return; }
     if (!d.el.isConnected) return;
     // すっと弾いたぶんだけ滑って止まる
     const idle = performance.now() - d.t > 80, k = idle ? 0 : 140;

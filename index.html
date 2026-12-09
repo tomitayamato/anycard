@@ -62,9 +62,9 @@
       </section>
 
       <section>
-        <h2>連打モード（巻き戻しを素早く2回タップ）</h2>
+        <h2>フォースモード（巻き戻しを素早く2回タップ）</h2>
         <p class="note">速く連打して止めると、最後にめくった1枚が下のカードになります。巻き戻しを1回タップすると通常モードに戻ります。</p>
-        <div class="row"><span>止まったときに出すカード</span><span><select id="fSuit2"></select><select id="fRank2"></select></span></div>
+        <div class="row"><span>フォースカード</span><span><select id="fSuit2"></select><select id="fRank2"></select></span></div>
         <div class="row"><span>「連打が止まった」と判定する間隔</span><span><input id="fStop" type="number" min="0.15" max="0.8" step="0.01" inputmode="decimal"> 秒</span></div>
       </section>
 
@@ -104,7 +104,7 @@
       <div id="deck" class="cardbox"></div>
       <div id="cards"></div>
       <div id="peek"></div>
-      <button id="redeal" aria-label="配り直し"><svg viewBox="0 0 24 24"><path d="M11.5 5.5v13L2.5 12zM21.5 5.5v13L12.5 12z"/></svg></button>
+      <button id="redeal" aria-label="配り直し"><svg viewBox="0 0 24 24"><path d="M11.5 5.5v13L2.5 12z"/><path d="M21.5 5.5v13L12.5 12z"/></svg></button>
     </div>
   </div>
 
