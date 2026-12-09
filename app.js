@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '2.7.0';
+const VERSION = '2.7.1';
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 

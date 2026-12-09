@@ -61,8 +61,8 @@ html, body {
 /* フォースモードのときは、三角2つを少し離す（演者だけが分かる合図） */
 #redeal svg { overflow: visible; }
 #redeal svg path { transition: transform .2s; }
-#redeal.force svg path:first-child { transform: translateX(-1.6px); }
-#redeal.force svg path:last-child { transform: translateX(1.6px); }
+#redeal.force svg path:first-child { transform: translateX(-0.8px); }
+#redeal.force svg path:last-child { transform: translateX(0.8px); }
 #preload { position: absolute; width: 0; height: 0; overflow: hidden; opacity: 0; pointer-events: none; }
 #cards { position: absolute; inset: 0; perspective: 1400px; pointer-events: none; }
 .fly { transform-style: preserve-3d; will-change: transform; }
