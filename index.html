@@ -19,98 +19,215 @@
 <div id="safeProbe"></div>
 <div id="app">
 
-  <!-- 縦持ちの画面（偽ホーム・設定・範囲エディタ） -->
+  <!-- 縦長の画面（メニュー・使い方・設定） -->
   <div id="stageP" class="stage">
-    <div id="home">
-      <img id="plate" alt=""><canvas id="plateCover" class="statusCover"></canvas>
-      <div id="track">
-        <div class="page" data-i="0"><img alt=""><canvas class="statusCover"></canvas><div class="ph">偽ホーム1（未設定）<small>左へスワイプ</small></div></div>
-        <div class="page" data-i="1"><img alt=""><canvas class="statusCover"></canvas><div class="ph">偽ホーム2（未設定）<small>左へスワイプ</small></div></div>
-        <div class="page" data-i="2"><img alt=""><canvas class="statusCover"></canvas><div class="ph">偽ホーム3（未設定）<small>タップでトランプを開く</small></div></div>
+    <!-- スペード長押しで開くメニュー -->
+    <div id="menu" class="page scroll" hidden>
+      <div class="sWrap">
+        <header>
+          <div><h1>MENU</h1><small>メニュー</small></div>
+          <button id="menuClose" class="hBtn">閉じる</button>
+        </header>
+        <div class="choices">
+          <button id="goHelp" class="big"><i>?</i><span><b>使い方</b><small>How to play</small></span></button>
+          <button id="goSettings" class="big"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.48.48 0 0 0-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg></i><span><b>設定</b><small>Settings</small></span></button>
+        </div>
+        <footer id="credit">
+          <div><p id="ver"></p><p id="by">created by Daichi Fujita</p></div>
+          <a id="home" href="https://1989daichi1226.com/" target="_blank" rel="noopener" aria-label="ホームページを開く"><img src="assets/df-logo.png?v=2" alt="DF" width="52" height="52"><span>WEBSITE ›</span></a>
+        </footer>
       </div>
-      <div id="dockFix"><img alt=""></div>
-      <div id="dots"><img alt=""><i></i><i></i><i></i></div>
-    </div>
-    <div id="launch"></div>
-
-    <div id="settings" class="scroll" hidden>
-      <header>
-        <h1>設定</h1>
-        <button id="btnClose" class="primary">完了</button>
-      </header>
-
-      <section>
-        <h2>偽ホーム画面</h2>
-        <p class="note">ホーム画面のスクリーンショットを登録します。1枚目でマーク、2枚目で数字を入力し、3枚目はどこをタップしてもトランプが開きます。</p>
-        <div class="shots">
-          <div class="shot" data-key="home1"><div class="thumb"></div><b>1：マーク</b><label class="btn">選ぶ<input type="file" accept="image/*"></label><button class="del">消す</button></div>
-          <div class="shot" data-key="home2"><div class="thumb"></div><b>2：数字</b><label class="btn">選ぶ<input type="file" accept="image/*"></label><button class="del">消す</button></div>
-          <div class="shot" data-key="home3"><div class="thumb"></div><b>3：アプリ</b><label class="btn">選ぶ<input type="file" accept="image/*"></label><button class="del">消す</button></div>
-        </div>
-        <div class="row wallrow"><span>壁紙<small>登録すると、本物と同じように壁紙は止まったままアイコンだけがスライドします</small></span><span class="shot" data-key="wall"><i class="thumb"></i><label class="btn">選ぶ<input type="file" accept="image/*"></label><button class="del">消す</button></span></div>
-      </section>
-
-      <section>
-        <h2>タッチ位置</h2>
-        <div class="row"><span>マークの位置（偽ホーム1）</span><button data-edit="suit">編集</button></div>
-        <div class="row"><span>数字の位置と範囲（偽ホーム2）</span><button data-edit="rank">編集</button></div>
-      </section>
-
-      <section>
-        <h2>カードの出し方</h2>
-        <div class="row"><span>指定カードが出るまでの間隔</span><span><input id="fSec" type="number" min="1" max="60" step="0.5" inputmode="decimal"> 秒</span></div>
-      </section>
-
-      <section>
-        <h2>フォースモード（巻き戻しを素早く2回タップ）</h2>
-        <p class="note">速く連打して止めると、最後にめくった1枚が下のカードになります。巻き戻しを1回タップすると通常モードに戻ります。</p>
-        <div class="row"><span>フォースカード</span><span><select id="fSuit2"></select><select id="fRank2"></select></span></div>
-        <div class="row"><span>「連打が止まった」と判定する間隔</span><span><input id="fStop" type="number" min="0.15" max="0.8" step="0.01" inputmode="decimal"> 秒</span></div>
-      </section>
-
-      <section>
-        <h2>見た目</h2>
-        <div class="row"><span>横持ちの向き</span><select id="fRot"><option value="ccw">本体の上が左</option><option value="cw">本体の上が右</option></select></div>
-      </section>
-
-      <section>
-        <button id="btnHome" class="wide primary">最初の画面（偽ホーム1）から始める</button>
-        <button id="btnTable" class="wide">トランプ画面に戻る</button>
-        <p class="note" id="ver"></p>
-      </section>
     </div>
 
-    <div id="editor" hidden>
-      <img id="edImg" alt="">
-      <div id="edArea"></div>
-      <div id="edBar">
-        <div id="edChips" class="scrollx"></div>
-        <div class="edBtns">
-          <span id="edHint">項目を選び、画面をなぞって範囲を描きます</span>
-          <button id="edMove">↕</button>
-          <button id="edDefault">初期値</button>
-          <button id="edCancel">取消</button>
-          <button id="edSave" class="primary">保存</button>
-        </div>
+    <!-- 使い方 -->
+    <div id="help" class="page scroll" hidden>
+      <div class="sWrap">
+        <header>
+          <div><h1>HOW TO PLAY</h1><small>使い方</small></div>
+          <button id="helpBack" class="hBtn">戻る</button>
+        </header>
+
+        <section class="panel">
+          <h2><i>▶</i>動画で見る</h2>
+          <video id="howto" src="assets/howto.mp4" poster="assets/howto-poster.jpg" controls playsinline preload="none"></video>
+          <p class="sub">約4分。再生にはインターネット接続が必要です。<br>音声：VOICEVOX:青山龍星</p>
+        </section>
+
+        <section class="panel">
+          <h2><i>♠</i>現象</h2>
+          <h3>1段目<em>ストップした場所から選んだカード</em></h3>
+          <ol>
+            <li><b>1</b>観客に好きなカードを自由に言ってもらいます。</li>
+            <li><b>2</b>トランプめくりで観客に1枚ずつめくってもらい、好きなタイミングでストップしてもらいます。</li>
+            <li><b>3</b>ストップした次のカードが、観客が自由に決めたカードです。</li>
+          </ol>
+          <h3>2段目<em>予言</em></h3>
+          <ol>
+            <li><b>4</b>今度は観客にカードを連続でめくってもらい、好きなタイミングで止めてもらいます。</li>
+            <li><b>5</b>最後にめくったカード、例えばハートの5とします。<br>スマホを持ち上げてもらい裏を見ると、ケースの中にハートの5が挟まれています。（完全に自由なタイミングで止めたカードが予言されています。）</li>
+          </ol>
+          <p class="sub">予言はご自由な方法で演出ください。</p>
+        </section>
+
+        <section class="panel">
+          <h2><i>♥</i>解説</h2>
+          <h3>準備</h3>
+          <p class="tx">予言のカードを用意しておきます。</p>
+          <p class="sub">スマホとスマホケースの間に挟んでおく、テーブルに置いておく、などお好きな演出で構いません。</p>
+          <h3>1段目</h3>
+          <ol>
+            <li><b>1</b>観客に好きなカードを言ってもらい、覚えておきます。</li>
+            <li><b>2</b>どこでもトランプを起動。</li>
+            <li><b>3</b>神経衰弱を選びます。</li>
+            <li><b>4</b>神経衰弱を実際に遊びます。<br><span class="red">1枚目に選ぶカードで「マーク」を指定します。</span><br><span class="red">2枚目に選ぶカードで「数字」を指定します。</span>
+              <div class="ex">
+                <p class="exT">例：ハートの7の場合<small>（初期設定の配置）</small></p>
+                <div class="exRow">
+                  <div><div class="mini" data-on="8,9,10,11"></div><span>1枚目</span><small>上から3段目のいずれかをタップ</small></div>
+                  <div><div class="mini" data-on="6"></div><span>2枚目</span><small>上から2段目の右から2番目をタップ</small></div>
+                </div>
+                <p class="exT">例：ダイヤの2の場合</p>
+                <div class="exRow">
+                  <div><div class="mini" data-on="0,2,3"></div><span>1枚目</span><small>上から1段目の、左から2番目以外をタップ</small></div>
+                  <div><div class="mini" data-on="1"></div><span>2枚目</span><small>上から1段目の左から2番目をタップ</small></div>
+                </div>
+              </div>
+            </li>
+          </ol>
+          <p class="tip">もし誤タップでマークや数字を間違えた場合<br>「1人であそぶ」をダブルタップすると再設定が可能になります。</p>
+          <ol>
+            <li><b>5</b>指定が終わったら神経衰弱を続けても構いません。次に右下から「戻」を選択します。</li>
+            <li><b>6</b>次はトランプめくりを選択し、観客にカードをタップしてもらい、1枚ずつトランプをめくってもらいます。</li>
+            <li class="key"><b>7</b>好きなタイミングで止めてもらったら、設定した時間（初期5秒）分、めくらずに待ちます。その際、すでにめくったカードなどはタップして構いません。</li>
+            <li><b>8</b>すると、次にめくるカードは神経衰弱にて設定したカードになります。</li>
+          </ol>
+          <p class="tip">ラッキーパターンとして、あらかじめ設定したカードが言われた場合は、神経衰弱を開かず、いきなりトランプめくりにいくことができます。</p>
+          <h3>2段目</h3>
+          <ol>
+            <li><b>9</b>右下の戻るアイコンをタップすると元に戻りますが、ダブルタップするとフォースモードに切り替わります。フォースモードがオンになっていると、三角が少し離れます。
+              <div class="fig">
+                <div><svg viewBox="0 0 24 24"><path d="M11.5 5.5v13L2.5 12z"/><path d="M21.5 5.5v13L12.5 12z"/></svg><span>通常</span><small>三角がくっついている</small></div>
+                <div class="on"><svg viewBox="0 0 24 24"><path d="M11.5 5.5v13L2.5 12z" transform="translate(-.8 0)"/><path d="M21.5 5.5v13L12.5 12z" transform="translate(.8 0)"/><g class="mark"><path d="M11.2 12.2V21M12.8 12.2V21"/><path d="M8.2 21.6h2.2M15.8 21.6h-2.2"/><path d="M10.9 21.6l-1.3-.9v1.8zM13.1 21.6l1.3-.9v1.8z" class="tip"/></g></svg><span>フォースモード</span><small>三角が少し離れる</small></div>
+              </div>
+            </li>
+            <li><b>10</b>まずは演者がゆっくり連打し、いろんなカードが出ることを見せます。<br>その後、観客に「ダーーっと連打して、好きなタイミングで止めて」と伝えます。<br>その際、素早く連打する仕草を見せると良いでしょう。</li>
+            <li class="key"><b>11</b>高速で連打されたとき、連打が止まったタイミングでめくれるカードが、設定したフォースカードになります。<span class="note2">※うまくいかなかった場合、連打の速度が遅い可能性があります。練習でタイミングを確認してから演じてください。</span></li>
+            <li><b>12</b>お好みの方法で予言を示してください。</li>
+          </ol>
+        </section>
+
+        <section class="panel">
+          <h2><i>♦</i>ホームに戻る</h2>
+          <div class="hold">
+            <svg viewBox="0 0 24 24"><path d="M11.5 5.5v13L2.5 12z"/><path d="M21.5 5.5v13L12.5 12z"/></svg>
+            <p class="tx" style="margin:0">トランプめくりからホームに戻りたい場合、右下の戻るアイコンを長押しで戻れます。</p>
+          </div>
+        </section>
+        <section class="panel">
+          <h2><i>♣</i>ババ抜き</h2>
+          <div class="hold">
+            <img src="assets/top-baba.webp" alt="" width="64" height="64">
+            <p class="tx" style="margin:0">ババ抜きは遊べますが、マジックの機能に作用はしません。</p>
+          </div>
+        </section>
+        <button id="helpToSet" class="gold">設定へ</button>
+        <button id="helpBack2" class="ghost wide">戻る</button>
+      </div>
+    </div>
+
+    <div id="settings" class="page scroll" hidden>
+      <div class="sWrap">
+        <header>
+          <div><h1>SETTINGS</h1><small>設定</small></div>
+          <button id="btnClose" class="hBtn">戻る</button>
+        </header>
+
+        <section class="panel">
+          <h2><i>♠</i>カードのセット<small>神経衰弱</small></h2>
+          <p class="note">神経衰弱で最初にめくる2枚の場所で、トランプめくりで出すカードが決まります。並びは神経衰弱の画面と同じです。カードをタップしてお好みの配置に変更可能です。</p>
+          <h3><b>1</b>1枚目<span>マークの指定</span></h3>
+          <div id="gSuit" class="g4"></div>
+          <h3><b>2</b>2枚目<span>数字の指定</span></h3>
+          <div id="gRank" class="g4"></div>
+          <p class="warn" id="gWarn" hidden></p>
+          <button id="btnGridReset" class="ghost">初期値に戻す</button>
+        </section>
+
+        <section class="panel">
+          <h2><i>♥</i>トランプめくり</h2>
+          <div class="row"><span>セットしたカードが<br>出るまでの間隔</span><span class="val"><input id="fSec" type="number" min="1" max="60" step="0.5" inputmode="decimal">秒</span></div>
+          <div class="row wrap"><span>ラッキーパターンのカード</span><span class="val"><span class="sel"><select id="fSuit3"></select></span><span class="sel"><select id="fRank3"></select></span></span></div>
+          <p class="note" style="margin:10px 0 0">神経衰弱でセットせずにトランプめくりを開くと<br>このカードがセットされます。</p>
+        </section>
+
+        <section class="panel">
+          <h2><i>♦</i>フォースモード</h2>
+          <p class="note">巻き戻しを素早く2回タップすると入ります。<br>素早く連続してトランプをめくったあとに止めると、最後にめくった1枚がフォースカードになります。<br>巻き戻しを1回タップすると通常に戻ります。</p>
+          <div class="row wrap"><span>フォースカード</span><span class="val"><span class="sel"><select id="fSuit2"></select></span><span class="sel"><select id="fRank2"></select></span></span></div>
+        </section>
+
+        <section class="panel">
+          <h2><i>♣</i>画面</h2>
+          <div class="row"><span>横持ちの向き</span><span class="val"><span class="sel"><select id="fRot"><option value="ccw">本体の上が左</option><option value="cw">本体の上が右</option></select></span></span></div>
+        </section>
+
+        <button id="btnTop" class="gold">トップ画面に戻る</button>
       </div>
     </div>
   </div>
 
-  <!-- 横持ちの画面（トランプ） -->
-  <div id="stageL" class="stage" hidden>
-    <div id="table">
-      <div id="tableBg"><canvas id="bgCanvas"></canvas></div>
+  <!-- 横長の画面（トップ・神経衰弱・トランプめくり）。背景は共通 -->
+  <div id="stageL" class="stage">
+    <div id="tableBg"><canvas id="bgCanvas"></canvas></div>
+
+    <div id="top">
+      <button class="mode" id="btnBaba" aria-label="ババ抜き"><img src="assets/top-baba.webp" alt="ババ抜き" draggable="false"></button>
+      <button class="mode" id="btnMemory" aria-label="神経衰弱"><img src="assets/top-memory.webp" alt="神経衰弱" draggable="false"></button>
+      <button class="mode" id="btnFlip" aria-label="トランプめくり"><img src="assets/top-flip.webp" alt="トランプめくり" draggable="false"></button>
+    </div>
+
+    <div id="baba" hidden>
+      <div id="bCards"></div>
+      <div id="bMsg"></div>
+      <button id="bBack" class="backBtn" aria-label="トップに戻る">戻</button>
+    </div>
+
+    <div id="memory" hidden>
+      <button id="mBack" class="backBtn" aria-label="トップに戻る">戻</button>
+      <div id="mModes">
+        <button class="mMode" data-n="1">1人で<br>あそぶ</button>
+        <button class="mMode" data-n="2">2人で<br>あそぶ</button>
+      </div>
+      <div id="mBoard">
+        <div id="mGrid"></div>
+        <div id="mEnd" hidden><b id="mEndMsg"></b><button id="mAgain">もう一度あそぶ</button></div>
+      </div>
+      <div id="mSide">
+        <div class="mBox m1"><small>TIME</small><b id="mTime">0:00</b></div>
+        <div class="mBox m1"><small>ミス</small><b id="mMiss">0</b></div>
+        <div class="mBox m1"><small>かくとく</small><b><span id="mGot">0</span><i>枚</i></b></div>
+        <!-- 2人であそぶ：向かい合って遊ぶので、上の2Pは天地を逆にして見せる。下が1P -->
+        <div class="mBox m2 flip" id="mP2"><small>2P かくとく</small><b><span id="mS2">0</span><i>枚</i></b></div>
+        <div class="mTurn m2 flip" id="mT2">あなたの番</div>
+        <div class="mTurn m2" id="mT1">あなたの番</div>
+        <div class="mBox m2" id="mP1"><small>1P かくとく</small><b><span id="mS1">0</span><i>枚</i></b></div>
+      </div>
+    </div>
+
+    <div id="table" hidden>
       <div id="pileSpot"></div>
       <div id="deck" class="cardbox"></div>
       <div id="cards"></div>
-      <div id="peek"></div>
       <button id="redeal" aria-label="配り直し"><svg viewBox="0 0 24 24"><path d="M11.5 5.5v13L2.5 12z"/><path d="M21.5 5.5v13L12.5 12z"/></svg></button>
     </div>
-  </div>
 
-  <div id="toast"></div>
+    <!-- 左上のスペードの飾り：2秒長押しで設定（見えない） -->
+    <div id="setHot"></div>
+    <!-- トップ画面だけ：ほかの3つの角の飾りも長押しできる -->
+    <div class="hot2" data-c="tr"></div><div class="hot2" data-c="bl"></div><div class="hot2" data-c="br"></div>
+  </div>
 </div>
-<div id="preload" aria-hidden="true"><img src="assets/cards/back.webp" alt=""><img src="assets/cards/JOKER.webp?v=2" alt=""><img src="assets/cards/JS.webp?v=2" alt=""><img src="assets/cards/QS.webp?v=2" alt=""><img src="assets/cards/KS.webp?v=2" alt=""><img src="assets/cards/JH.webp?v=2" alt=""><img src="assets/cards/QH.webp?v=2" alt=""><img src="assets/cards/KH.webp?v=2" alt=""><img src="assets/cards/JC.webp?v=2" alt=""><img src="assets/cards/QC.webp?v=2" alt=""><img src="assets/cards/KC.webp?v=2" alt=""><img src="assets/cards/JD.webp?v=2" alt=""><img src="assets/cards/QD.webp?v=2" alt=""><img src="assets/cards/KD.webp?v=2" alt=""><img src="assets/table-bg.webp" alt=""></div>
+<div id="preload" aria-hidden="true"><img src="assets/cards/back.webp?v=2" alt=""><img src="assets/cards/JOKER.webp?v=2" alt=""><img src="assets/cards/JS.webp?v=2" alt=""><img src="assets/cards/QS.webp?v=2" alt=""><img src="assets/cards/KS.webp?v=2" alt=""><img src="assets/cards/JH.webp?v=2" alt=""><img src="assets/cards/QH.webp?v=2" alt=""><img src="assets/cards/KH.webp?v=2" alt=""><img src="assets/cards/JC.webp?v=2" alt=""><img src="assets/cards/QC.webp?v=2" alt=""><img src="assets/cards/KC.webp?v=2" alt=""><img src="assets/cards/JD.webp?v=2" alt=""><img src="assets/cards/QD.webp?v=2" alt=""><img src="assets/cards/KD.webp?v=2" alt=""><img src="assets/table-bg.webp" alt=""></div>
 <script src="app.js"></script>
 </body>
 </html>
