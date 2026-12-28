@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '3.26.0';
+const VERSION = '3.26.1';
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 
@@ -51,7 +51,9 @@ function layout() {
   const land = vw > vh;
   // ホーム画面から開いたとき、高さがステータスバーのぶん短く報告されて下に黒い帯が出る（iOSのくせ）。
   // 本体の画面の高さ・100vh・innerHeight のうち、いちばん大きいものを使う（モフリアと同じ対策。style.css も参照）
-  if (isStandalone()) {
+  // この対策はiPhone・iPadだけ。Androidでは本体の画面の高さに上下のバー（時計・ナビゲーション）が含まれていて、
+  // それを使うと画面より大きくなり下が見切れる。Androidは innerHeight が正しいのでそのまま使う。
+  if (navigator.standalone === true) {
     const probe = document.createElement('div');
     probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:100vh;visibility:hidden;pointer-events:none';
     document.body.appendChild(probe); const h100 = probe.offsetHeight; probe.remove();
